@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { signVideoUrl } from '@/lib/videoAccess';
 
 export interface StarterShort {
   id: string;
@@ -54,7 +55,13 @@ export const useStarterFeed = () => {
         if (starterError) {
           console.error('Error loading starter feed:', starterError);
         } else {
-          setStarterShorts((starterData || []) as StarterShort[]);
+          const signedStarterShorts = await Promise.all(
+            (starterData || []).map(async (short) => ({
+              ...short,
+              video_url: await signVideoUrl(short.video_url),
+            }))
+          );
+          setStarterShorts(signedStarterShorts as StarterShort[]);
         }
       }
 

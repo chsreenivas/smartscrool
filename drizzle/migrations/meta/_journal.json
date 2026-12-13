@@ -8,6 +8,13 @@
       "when": 1797197914206,
       "tag": "0000_restore_signup_profile_trigger_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797198062299,
+      "tag": "0001_restrict_likes_and_video_file_access",
+      "breakpoints": true
     }
   ]
 }

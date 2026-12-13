@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { signVideoUrl } from '@/lib/videoAccess';
 
 export interface Short {
   id: string;
@@ -20,25 +21,6 @@ export interface Short {
   topics?: string[];
   subtopic?: string | null;
 }
-
-const signVideoUrl = async (videoUrl: string): Promise<string> => {
-  let storagePath: string | null = null;
-  if (videoUrl && !videoUrl.startsWith('http')) {
-    storagePath = videoUrl;
-  } else if (videoUrl && videoUrl.includes('/storage/v1/object/public/videos/')) {
-    storagePath = videoUrl.split('/storage/v1/object/public/videos/')[1];
-  } else if (videoUrl && videoUrl.includes('/storage/v1/object/sign/videos/')) {
-    return videoUrl; // already signed
-  }
-
-  if (storagePath) {
-    const { data: signedData } = await supabase.storage
-      .from('videos')
-      .createSignedUrl(storagePath, 3600);
-    if (signedData?.signedUrl) return signedData.signedUrl;
-  }
-  return videoUrl;
-};
 
 export const useShorts = (
   category?: string,

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { signVideoUrl } from '@/lib/videoAccess';
 
 interface CreatorProfile {
   id: string;
@@ -63,8 +64,14 @@ export const useCreatorProfile = (creatorId: string) => {
         .order('created_at', { ascending: false });
 
       if (videosData) {
-        setVideos(videosData);
-        setVideoCount(videosData.length);
+        const signedVideos = await Promise.all(
+          videosData.map(async (video) => ({
+            ...video,
+            video_url: await signVideoUrl(video.video_url),
+          }))
+        );
+        setVideos(signedVideos);
+        setVideoCount(signedVideos.length);
       }
 
       // Fetch follower count
