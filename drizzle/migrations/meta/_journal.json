@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797197914206,
+      "tag": "0000_restore_signup_profile_trigger_permission",
+      "breakpoints": true
+    }
+  ]
+}
