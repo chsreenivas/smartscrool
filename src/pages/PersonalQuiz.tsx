@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Brain, ArrowLeft, CheckCircle, XCircle, Trophy, Sparkles, Loader2, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,6 +24,9 @@ interface QuizState {
 
 const PersonalQuiz = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const category = searchParams.get('category') || undefined;
+  const [generalQuiz, setGeneralQuiz] = useState(false);
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,12 +42,19 @@ const PersonalQuiz = () => {
     setError(null);
 
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('generate-history-quiz');
+      const { data, error: fnError } = await supabase.functions.invoke('generate-history-quiz', { body: { category } });
 
       if (fnError) throw new Error(fnError.message);
       if (data?.error) throw new Error(data.error);
 
-      const questions: QuizQuestion[] = data.data.questions;
+      const questions: QuizQuestion[] = data?.data?.questions;
+      if (!Array.isArray(questions) || !questions.length || questions.some(q =>
+        !q.question || !Array.isArray(q.options) || q.options.length !== 4 ||
+        !Number.isInteger(q.correct_answer) || q.correct_answer < 0 || q.correct_answer > 3
+      )) throw new Error('Invalid quiz response');
+      setGeneralQuiz(data.source === 'general');
+      setSelectedAnswer(null);
+      setShowExplanation(false);
       setQuiz({
         questions,
         currentIndex: 0,
@@ -53,12 +63,12 @@ const PersonalQuiz = () => {
         finished: false,
       });
     } catch (err: any) {
-      setError(err.message || 'Failed to generate quiz');
+      setError('Your quiz isn’t ready right now. Try again later, or keep watching videos.');
     } finally {
       setLoading(false);
       generatingRef.current = false;
     }
-  }, [user]);
+  }, [user?.id, category]);
 
   useEffect(() => {
     generateQuiz();
@@ -136,7 +146,7 @@ const PersonalQuiz = () => {
         <motion.div className="text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
           <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-4" />
           <p className="text-lg font-medium text-foreground">Generating your personalized quiz...</p>
-          <p className="text-sm text-muted-foreground mt-1">Based on your last 25 watched videos</p>
+          <p className="text-sm text-muted-foreground mt-1">From your watched videos, or a starter quiz if you’re new</p>
         </motion.div>
       </div>
     );
@@ -287,6 +297,7 @@ const PersonalQuiz = () => {
       </header>
 
       <main className="max-w-2xl mx-auto px-4 py-8">
+        {generalQuiz && <p className="text-sm text-muted-foreground mb-4">Here’s a starter quiz while you build your watch history.</p>}
         <AnimatePresence mode="wait">
           <motion.div
             key={quiz.currentIndex}
